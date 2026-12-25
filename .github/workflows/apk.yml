@@ -1,0 +1,32 @@
+name: Make APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build
+        run: |
+          set -e
+          unzip -oq NoorZone.zip -d src
+          cd src
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          JAR=$(ls $ANDROID_HOME/platforms/android-*/android.jar | sort -V | tail -1)
+          mkdir -p obj dex
+          $BT/aapt2 link -o base.apk --manifest AndroidManifest.xml -I $JAR -A assets
+          javac --release 8 -classpath $JAR -d obj java/com/noorzone/game/*.java
+          $BT/d8 --min-api 24 --lib $JAR --output dex $(find obj -name '*.class')
+          zip -qj base.apk dex/classes.dex
+          $BT/zipalign -f 4 base.apk aligned.apk
+          keytool -genkeypair -keystore key.jks -storepass android -keypass android -alias k -keyalg RSA -validity 9999 -dname CN=Noor
+          $BT/apksigner sign --ks key.jks --ks-pass pass:android --out ../NoorZone.apk aligned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NoorZone
+          path: NoorZone.apk
