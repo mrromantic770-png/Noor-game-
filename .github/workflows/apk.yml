@@ -14,7 +14,7 @@ jobs:
       - name: Build
         run: |
           set -e
-          *.zip
+          unzip -oq *.zip -d src
           cd src
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           JAR=$(ls $ANDROID_HOME/platforms/android-*/android.jar | sort -V | tail -1)
